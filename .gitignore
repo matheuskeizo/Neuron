@@ -71,3 +71,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# Copiado de node_modules por db/visao.mjs
+/public/visao/vision_wasm_*

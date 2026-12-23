@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "node db/visao.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -13,10 +14,12 @@
     "db:setup": "node --env-file=.env.local db/setup.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "motion": "^15.0.3",
     "next": "16.5.3",
+    "nodemailer": "^11.1.0",
     "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -27,6 +30,7 @@
     "@biomejs/biome": "2.4.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.188.0",
