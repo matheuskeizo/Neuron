@@ -6,6 +6,7 @@ import { Painel } from "@/secoes/painel";
 import { Piloto } from "@/secoes/piloto";
 import { Privacidade } from "@/secoes/privacidade";
 import { Relatorio } from "@/secoes/relatorio";
+import { Teste } from "@/secoes/teste";
 
 export default function Pagina() {
   return (
@@ -18,6 +19,7 @@ export default function Pagina() {
       </a>
       <main id="conteudo">
         <Abertura />
+        <Teste />
         <Painel />
         <Noite />
         <Relatorio />

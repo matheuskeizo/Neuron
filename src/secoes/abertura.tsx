@@ -19,6 +19,7 @@ const MESAS_NA_FOTO = [
 ];
 
 const LINKS = [
+  ["#teste", "Testar a IA"],
   ["#painel", "Painel"],
   ["#relatorio", "Relatório"],
   ["#funcionamento", "Como funciona"],
@@ -31,7 +32,7 @@ export function Abertura() {
         <LogoNeuron className="h-8 w-auto" />
         <nav
           aria-label="Principal"
-          className="flex items-center gap-8 text-[0.9375rem] lg:rounded-md lg:bg-noite lg:py-1.5 lg:pl-6 lg:pr-1.5"
+          className="flex items-center gap-4 text-[0.9375rem] sm:gap-8 lg:rounded-md lg:bg-noite lg:py-1.5 lg:pl-6 lg:pr-1.5"
         >
           {LINKS.map(([href, nome]) => (
             <a
@@ -43,10 +44,17 @@ export function Abertura() {
             </a>
           ))}
           <Link
+            href="/restaurante"
+            className="text-texto-escuro transition-colors hover:text-porcelana"
+          >
+            Entrar
+          </Link>
+          <Link
             href="/piloto"
             className="rounded-md bg-porcelana px-4 py-2 font-medium text-noite transition-colors hover:bg-glacial"
           >
-            Participar do piloto
+            <span className="sm:hidden">Piloto</span>
+            <span className="max-sm:hidden">Participar do piloto</span>
           </Link>
         </nav>
       </div>
@@ -71,10 +79,10 @@ export function Abertura() {
               Candidatar meu restaurante
             </Link>
             <a
-              href="#painel"
+              href="#teste"
               className="font-medium underline decoration-fio-escuro decoration-2 underline-offset-[6px] transition-colors hover:decoration-glacial"
             >
-              Testar o painel
+              Testar a IA agora
             </a>
           </div>
           <p className="mt-9 max-w-[30rem] text-[0.9375rem] text-texto-escuro">

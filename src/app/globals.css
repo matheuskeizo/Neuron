@@ -112,3 +112,8 @@
     transition: none !important;
   }
 }
+
+/* Teste da IA: cada marca surge uma vez, quando a coisa é encontrada. */
+.marca {
+  animation: surgir 0.35s both;
+}
