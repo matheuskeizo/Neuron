@@ -33,3 +33,5 @@ Defina `DATABASE_URL` (Postgres gerenciado) e `SITE_URL` na hospedagem e rode `d
 - `src/salao/relatorio.ts`: dados simulados e sugestões do relatório.
 - `src/candidatura/`: formulário, validação e gravação.
 - `src/marca/curvas.ts`: logos oficiais extraídos do manual. Não editar.
+
+<!-- teste de commit -->
