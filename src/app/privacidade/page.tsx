@@ -8,11 +8,11 @@ export const metadata: Metadata = { title: "Política de privacidade" };
 const SECOES = [
   [
     "O que coletamos",
-    "Só o que você preenche na candidatura: nome, restaurante, cidade, e-mail, WhatsApp, faixa de mesas e se há câmeras no salão. Este site não usa cookies de publicidade nem ferramentas de rastreamento.",
+    "Só o que você preenche. Na candidatura: nome, restaurante, cidade, e-mail, WhatsApp, faixa de mesas e se há câmeras no salão. Na área do restaurante: e-mail, senha, responsável, dados do restaurante, lista de mesas e horários de movimento de cada mesa. A senha é guardada de forma que nem a nossa equipe consegue ler. Usamos um único cookie, que mantém você conectado à sua conta. Não há cookies de publicidade nem ferramentas de rastreamento.",
   ],
   [
     "Para que usamos",
-    "Para avaliar a candidatura e falar com você sobre o piloto da Maitê. O uso se baseia na autorização que você marca ao enviar o formulário. Não vendemos seus dados.",
+    "Para avaliar a candidatura, falar com você sobre o piloto da Maitê e manter o cadastro do seu restaurante. O uso se baseia na autorização que você marca ao enviar cada formulário. Não vendemos seus dados.",
   ],
   [
     "Quem tem acesso",
@@ -24,7 +24,7 @@ const SECOES = [
   ],
   [
     "Imagens das câmeras",
-    "Este site não recebe imagens de restaurantes. O tratamento de imagens no piloto terá regras próprias, combinadas com cada restaurante antes do início.",
+    "Este site não recebe imagens. No teste da IA e na câmera do salão, a imagem é analisada no seu aparelho e não é enviada nem gravada; só os horários de chegada e saída de cada mesa vão para a conta do restaurante. O tratamento de imagens no piloto terá regras próprias, combinadas com cada restaurante antes do início.",
   ],
 ];
 

@@ -16,9 +16,23 @@ import {
   useState,
 } from "react";
 import * as THREE from "three";
-import { cronometro, type Estado, type Mesa } from "./simulacao";
-
-type Ponto = [x: number, z: number];
+import {
+  type Celula,
+  caminhoCliente,
+  caminhoGarcom,
+  centro,
+  corredorZ,
+  FUNDO,
+  frente,
+  LARGURA,
+  MARGEM,
+  organizar,
+  type Ponto,
+  porta,
+  type Sala,
+  salaPadrao,
+} from "./planta";
+import { cronometro, type Estado, type MesaNoSalao } from "./simulacao";
 
 const NOITE = "#020a17";
 const GLACIAL = "#aad6fa";
@@ -33,27 +47,8 @@ const TAMPO: Record<Estado, string> = {
   limpar: PORCELANA,
 };
 
-const COLUNAS = [-4.5, -1.5, 1.5, 4.5];
-const FILEIRAS = [-3.7, 0, 3.7];
-const CORREDOR = 1.85;
 const BASE_Y = -0.7;
-const PORTA: Ponto = [-6.4, FILEIRAS[2] + CORREDOR];
-
-const lugar = (i: number): Ponto => [
-  COLUNAS[i % 4],
-  FILEIRAS[Math.floor(i / 4)],
-];
-
-/** Caminho pelos corredores: o garçom nunca atravessa uma mesa. */
-function rota([x, z]: Ponto, [ax, az]: Ponto): Ponto[] {
-  if (Math.abs(z - az) < 0.05) return [[ax, az]];
-  const vao = Math.max(-6, Math.min(6, Math.round((x + ax) / 6) * 3));
-  return [
-    [vao, z],
-    [vao, az],
-    [ax, az],
-  ];
-}
+const SALA_PADRAO = salaPadrao(12);
 
 function anda(g: THREE.Group, destino: Ponto, passo: number) {
   const dx = destino[0] - g.position.x;
@@ -93,24 +88,18 @@ function Corpo({ cor, avental }: { cor: string; avental?: boolean }) {
 const CORES_CLIENTES = ["#5d7f9f", "#e8e2d6", "#31455c", "#93abc2"];
 
 function Cliente(props: {
-  mesa: number;
+  sala: Sala;
+  celula: Celula;
+  cor: string;
   lado: 1 | -1;
   presente: boolean;
   parado: boolean;
 }) {
-  const { mesa, lado, presente, parado } = props;
+  const { sala, celula, cor, lado, presente, parado } = props;
   const grupo = useRef<THREE.Group>(null);
-  const [x, z] = lugar(mesa);
-  const caminho = useMemo<Ponto[]>(
-    () => [
-      PORTA,
-      [-6, PORTA[1]],
-      [-6, z + CORREDOR],
-      [x - 1.4, z + CORREDOR],
-      [x - 1.4, z + lado * 0.95],
-      [x + lado * 0.38, z + lado * 0.95],
-    ],
-    [x, z, lado],
+  const caminho = useMemo(
+    () => caminhoCliente(sala, celula, lado),
+    [sala, celula, lado],
   );
   const fim = caminho.length - 1;
   const trecho = useRef(presente ? fim : 0);
@@ -127,7 +116,9 @@ function Cliente(props: {
     const g = grupo.current;
     if (!g || parado) return;
     const alvo = presente ? fim : 0;
-    if (anda(g, caminho[trecho.current], Math.min(dt, 0.05) * 4.2)) {
+    if (
+      anda(g, caminho[trecho.current], Math.min(dt, 0.05) * (3.4 + lado * 0.4))
+    ) {
       if (trecho.current !== alvo)
         trecho.current += Math.sign(alvo - trecho.current);
       else if (presente) g.rotation.y = lado === 1 ? Math.PI : 0;
@@ -135,39 +126,46 @@ function Cliente(props: {
     g.visible = presente || trecho.current > 0;
   });
 
-  const inicio = caminho[presente ? fim : 0];
+  // Só vale ao montar: se acompanhasse "presente", a pessoa pularia para a cadeira.
+  const [inicio] = useState(() => ({
+    onde: caminho[presente ? fim : 0],
+    visivel: presente,
+  }));
   return (
-    <group ref={grupo} position={[inicio[0], 0, inicio[1]]} visible={presente}>
-      <Corpo cor={CORES_CLIENTES[(mesa * 3 + (lado + 1)) % 4]} />
+    <group
+      ref={grupo}
+      position={[inicio.onde[0], 0, inicio.onde[1]]}
+      visible={inicio.visivel}
+    >
+      <Corpo cor={cor} />
     </group>
   );
 }
 
-function frente(i: number): Ponto {
-  const [x, z] = lugar(i);
-  return [x + 0.5, z + CORREDOR - 0.35];
-}
-
 function Garcom({
-  destino,
-  inicio,
+  sala,
+  celula,
   parado,
 }: {
-  destino: number;
-  inicio: number;
+  sala: Sala;
+  celula: Celula;
   parado: boolean;
 }) {
   const grupo = useRef<THREE.Group>(null);
   const passos = useRef<Ponto[]>([]);
-  const [ix, iz] = useMemo(() => frente(inicio), [inicio]);
+  const [ax, az] = frente(sala, celula);
+  const [inicio] = useState<Ponto>([ax, az]);
 
   useEffect(() => {
     const g = grupo.current;
     if (!g) return;
-    const alvo = frente(destino);
-    passos.current = rota([g.position.x, g.position.z], alvo);
-    if (parado) g.position.set(alvo[0], 0, alvo[1]);
-  }, [destino, parado]);
+    passos.current = caminhoGarcom(
+      sala,
+      [g.position.x, g.position.z],
+      [ax, az],
+    );
+    if (parado) g.position.set(ax, 0, az);
+  }, [sala, ax, az, parado]);
 
   useFrame((_, dt) => {
     const g = grupo.current;
@@ -181,7 +179,7 @@ function Garcom({
   });
 
   return (
-    <group ref={grupo} position={[ix, 0, iz]}>
+    <group ref={grupo} position={[inicio[0], 0, inicio[1]]}>
       <Corpo cor={PORCELANA} avental />
     </group>
   );
@@ -197,31 +195,42 @@ const PARTES_CADEIRA = [
   [0.2, 0.2, 0.18, 0.05, 0.4, 0.05],
 ];
 
-/** As 48 cadeiras em um único desenho: uma a uma, eram quase 300 por quadro. */
-const Cadeiras = memo(function Cadeiras() {
+/** Todas as cadeiras em um único desenho: uma a uma, eram quase 300 por quadro. */
+const Cadeiras = memo(function Cadeiras({
+  sala,
+  celulas,
+}: {
+  sala: Sala;
+  celulas: Celula[];
+}) {
   const malha = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const m = malha.current;
     if (!m) return;
     const peca = new THREE.Object3D();
     let n = 0;
-    for (let mesa = 0; mesa < 12; mesa++)
+    for (const celula of celulas)
       for (const lado of [-1, 1])
         for (const dx of [-0.38, 0.38])
           for (const [x, y, z, l, a, f] of PARTES_CADEIRA) {
-            const [mx, mz] = lugar(mesa);
+            const [mx, mz] = centro(sala, celula);
             peca.position.set(mx + dx + x, y, mz + lado * (0.92 + z));
             peca.scale.set(l, a, f);
             peca.updateMatrix();
             m.setMatrixAt(n++, peca.matrix);
           }
+    m.count = n;
     m.instanceMatrix.needsUpdate = true;
     m.computeBoundingSphere();
-  }, []);
+  }, [sala, celulas]);
   return (
     <instancedMesh
       ref={malha}
-      args={[undefined, undefined, 12 * 4 * PARTES_CADEIRA.length]}
+      args={[
+        undefined,
+        undefined,
+        sala.colunas * sala.linhas * 4 * PARTES_CADEIRA.length,
+      ]}
       castShadow
       receiveShadow
     >
@@ -232,14 +241,15 @@ const Cadeiras = memo(function Cadeiras() {
 });
 
 const Mesa3D = memo(function Mesa3D(props: {
-  indice: number;
+  x: number;
+  z: number;
+  numero: number;
   estado: Estado;
   ativa: boolean;
   listras: THREE.Texture;
   aoEscolher: (numero: number) => void;
 }) {
-  const { indice, estado, ativa, listras, aoEscolher } = props;
-  const [x, z] = lugar(indice);
+  const { x, z, numero, estado, ativa, listras, aoEscolher } = props;
   const material = useRef<THREE.MeshStandardMaterial>(null);
   const alvo = useMemo(() => new THREE.Color(TAMPO[estado]), [estado]);
   const comPratos = estado !== "espera";
@@ -255,7 +265,7 @@ const Mesa3D = memo(function Mesa3D(props: {
       position={[x, 0, z]}
       onClick={(e) => {
         e.stopPropagation();
-        aoEscolher(indice + 1);
+        aoEscolher(numero);
       }}
       onPointerOver={() => {
         document.body.style.cursor = "pointer";
@@ -371,28 +381,103 @@ function Planta({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
   );
 }
 
-const Ambiente = memo(function Ambiente() {
+const CAIXILHO = "#12294a";
+const VAO = 1.5;
+
+function Porta({ sala }: { sala: Sala }) {
+  const { fora } = porta(sala);
+  const lateral = sala.portaLado === "esquerda" || sala.portaLado === "direita";
   return (
-    <>
-      {[
-        [FILEIRAS[0], "#dbe9f5"],
-        [FILEIRAS[1], "#e6f0f9"],
-        [FILEIRAS[2], "#dcc7ac"],
-      ].map(([z, cor]) => (
-        <mesh key={z} position={[0, -0.1, Number(z)]} receiveShadow>
-          <boxGeometry args={[14, 0.2, z === FILEIRAS[2] ? 4.5 : 3.66]} />
-          <meshStandardMaterial color={cor} roughness={0.95} />
+    <group
+      position={[fora[0], 0, fora[1]]}
+      rotation={[0, lateral ? Math.PI / 2 : 0, 0]}
+    >
+      {[-VAO / 2, VAO / 2].map((x) => (
+        <mesh key={x} position={[x, 1.1, 0]} castShadow>
+          <boxGeometry args={[0.12, 2.2, 0.16]} />
+          <meshStandardMaterial color={CAIXILHO} />
         </mesh>
       ))}
-      {/* Fachada de vidro do setor da janela */}
-      {[-5.25, -1.75, 1.75, 5.25].map((x) => (
-        <group key={x} position={[x, 0, FILEIRAS[0] - 1.8]}>
+      <mesh position={[0, 2.24, 0]} castShadow>
+        <boxGeometry args={[VAO + 0.12, 0.12, 0.16]} />
+        <meshStandardMaterial color={CAIXILHO} />
+      </mesh>
+      {/* Capacho para dentro do salão */}
+      <mesh
+        position={[
+          0,
+          0.015,
+          sala.portaLado === "fundo" || sala.portaLado === "esquerda"
+            ? 0.5
+            : -0.5,
+        ]}
+        receiveShadow
+      >
+        <boxGeometry args={[1.2, 0.03, 0.7]} />
+        <meshStandardMaterial color={OCEANO} roughness={0.95} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Trechos de vidro da parede do fundo, com o vão da porta quando ela fica ali. */
+function vidros(sala: Sala, largura: number) {
+  const px = porta(sala).fora[0];
+  const paredes =
+    sala.portaLado === "fundo"
+      ? [
+          [-largura / 2, px - VAO / 2],
+          [px + VAO / 2, largura / 2],
+        ]
+      : [[-largura / 2, largura / 2]];
+  return paredes.flatMap(([de, ate]) => {
+    const n = Math.max(1, Math.round((ate - de) / 3.5));
+    const l = (ate - de) / n;
+    return l < 0.1
+      ? []
+      : Array.from({ length: n }, (_, i) => ({ x: de + (i + 0.5) * l, l }));
+  });
+}
+
+const Ambiente = memo(function Ambiente({
+  sala,
+  faixas,
+}: {
+  sala: Sala;
+  faixas: boolean;
+}) {
+  const largura = sala.colunas * LARGURA + 2 * MARGEM;
+  const fundo = sala.linhas * FUNDO + 2 * MARGEM;
+  const lateral = largura / 2 - MARGEM / 2;
+  const ultima = sala.linhas - 1;
+  return (
+    <>
+      {faixas ? (
+        // Um piso por setor, como na demonstração da página inicial.
+        ["#dbe9f5", "#e6f0f9", "#dcc7ac"].map((cor, l) => {
+          const de = l === 0 ? -fundo / 2 : corredorZ(sala, l);
+          const ate = l === 2 ? fundo / 2 : corredorZ(sala, l + 1) - 0.04;
+          return (
+            <mesh key={cor} position={[0, -0.1, (de + ate) / 2]} receiveShadow>
+              <boxGeometry args={[largura, 0.2, ate - de]} />
+              <meshStandardMaterial color={cor} roughness={0.95} />
+            </mesh>
+          );
+        })
+      ) : (
+        <mesh position={[0, -0.1, 0]} receiveShadow>
+          <boxGeometry args={[largura, 0.2, fundo]} />
+          <meshStandardMaterial color="#dcc7ac" roughness={0.95} />
+        </mesh>
+      )}
+      {vidros(sala, largura).map(({ x, l }) => (
+        <group key={x} position={[x, 0, -fundo / 2]}>
           <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
-            <boxGeometry args={[3.5, 0.6, 0.14]} />
-            <meshStandardMaterial color="#12294a" />
+            <boxGeometry args={[l, 0.6, 0.14]} />
+            <meshStandardMaterial color={CAIXILHO} />
           </mesh>
           <mesh position={[0, 1.35, 0]}>
-            <boxGeometry args={[3.36, 1.5, 0.04]} />
+            <boxGeometry args={[l - 0.14, 1.5, 0.04]} />
             <meshStandardMaterial
               color={GLACIAL}
               transparent
@@ -400,40 +485,57 @@ const Ambiente = memo(function Ambiente() {
               roughness={0.1}
             />
           </mesh>
-          <mesh position={[1.72, 1.35, 0]}>
+          <mesh position={[l / 2 - 0.04, 1.35, 0]}>
             <boxGeometry args={[0.08, 1.6, 0.14]} />
-            <meshStandardMaterial color="#12294a" />
+            <meshStandardMaterial color={CAIXILHO} />
           </mesh>
           <mesh position={[0, 2.14, 0]}>
-            <boxGeometry args={[3.5, 0.08, 0.14]} />
-            <meshStandardMaterial color="#12294a" />
+            <boxGeometry args={[l, 0.08, 0.14]} />
+            <meshStandardMaterial color={CAIXILHO} />
           </mesh>
         </group>
       ))}
-      <Planta x={6.5} z={2.3} />
-      <Planta x={6.5} z={5.3} s={1.2} />
-      <Planta x={-6.5} z={2.3} s={0.9} />
+      <Porta sala={sala} />
+      {/* No meio das linhas, onde nunca há porta nem passagem */}
+      <Planta x={lateral} z={centro(sala, [0, ultima])[1]} s={1.2} />
+      <Planta x={-lateral} z={centro(sala, [0, 0])[1]} s={0.9} />
     </>
   );
 });
 
-function Enquadrar() {
+/** Quanto o salão ocupa na tela, na inclinação inicial da câmera. */
+function ocupa({ colunas, linhas }: Sala) {
+  const l = colunas * LARGURA + 2 * MARGEM;
+  const f = linhas * FUNDO + 2 * MARGEM;
+  return [l * 0.894 + f * 0.447, (l * 0.447 + f * 0.894) * 0.624 + 2.6];
+}
+
+function Enquadrar({ sala }: { sala: Sala }) {
   const { camera, size, invalidate } = useThree();
   useEffect(() => {
-    camera.zoom = Math.min(size.width / 18.6, size.height / 12.4);
+    const [l, a] = ocupa(sala);
+    camera.zoom = Math.min(size.width / l, size.height / a) * 0.95;
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, size, invalidate]);
+  }, [camera, size, invalidate, sala]);
   return null;
 }
 
 /** Leva cada etiqueta HTML para cima da sua mesa, conforme a câmera gira. */
-function Etiquetas({ lista }: { lista: RefObject<HTMLUListElement | null> }) {
+function Etiquetas({
+  lista,
+  sala,
+  celulas,
+}: {
+  lista: RefObject<HTMLUListElement | null>;
+  sala: Sala;
+  celulas: Celula[];
+}) {
   const ponto = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera, size }) => {
     const itens = lista.current?.children ?? [];
-    for (let i = 0; i < itens.length; i++) {
-      const [x, z] = lugar(i);
+    for (let i = 0; i < Math.min(itens.length, celulas.length); i++) {
+      const [x, z] = centro(sala, celulas[i]);
       ponto.set(x, 1.75 + BASE_Y, z).project(camera);
       const px = ((ponto.x + 1) / 2) * size.width;
       const py = ((1 - ponto.y) / 2) * size.height;
@@ -468,7 +570,9 @@ function fazerListras() {
 }
 
 export default function Salao3D(props: {
-  mesas: Mesa[];
+  mesas: MesaNoSalao[];
+  /** Sem planta, usa o salão da demonstração: 12 mesas em três setores. */
+  planta?: { sala: Sala; celulas: Celula[] };
   agora: number;
   selecionada: number;
   alertas: number[];
@@ -490,6 +594,15 @@ export default function Salao3D(props: {
     aoEscolher,
     aoFicarLento,
   } = props;
+  const padrao = useMemo(
+    () => ({
+      sala: SALA_PADRAO,
+      celulas: organizar(Array(12).fill({}), SALA_PADRAO),
+    }),
+    [],
+  );
+  const { sala, celulas } = props.planta ?? padrao;
+  const sombra = Math.max(sala.colunas * LARGURA, sala.linhas * FUNDO) * 0.85;
   const listras = useMemo(fazerListras, []);
   const [nitidez, setNitidez] = useState(() =>
     Math.min(devicePixelRatio, 1.75),
@@ -508,14 +621,14 @@ export default function Salao3D(props: {
         camera={{ position: [7, 12.5, 14], near: 0.1, far: 60 }}
         style={{ touchAction: "pan-y" }}
       >
-        <Enquadrar />
+        <Enquadrar sala={sala} />
         {/* Máquina lenta: primeiro reduz a nitidez; se não bastar, volta à planta. */}
         <PerformanceMonitor
           // O monitor conta um quadro a mais por janela: 34 equivale a 30 fps reais.
           bounds={() => [34, 58]}
           onDecline={() => (nitidez > 1 ? setNitidez(1) : aoFicarLento())}
         />
-        <Etiquetas lista={etiquetas} />
+        <Etiquetas lista={etiquetas} sala={sala} celulas={celulas} />
         <hemisphereLight args={["#ffffff", "#c3d6e8", 1.75]} />
         <directionalLight
           position={[-7, 13, 5]}
@@ -523,10 +636,10 @@ export default function Salao3D(props: {
           color="#fff4e2"
           castShadow
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-10}
-          shadow-camera-right={10}
-          shadow-camera-top={10}
-          shadow-camera-bottom={-10}
+          shadow-camera-left={-sombra}
+          shadow-camera-right={sombra}
+          shadow-camera-top={sombra}
+          shadow-camera-bottom={-sombra}
           shadow-bias={-0.0004}
           shadow-normalBias={0.03}
         />
@@ -541,12 +654,14 @@ export default function Salao3D(props: {
           />
         )}
         <group position={[0, BASE_Y, 0]}>
-          <Ambiente />
-          <Cadeiras />
+          <Ambiente sala={sala} faixas={!props.planta} />
+          <Cadeiras sala={sala} celulas={celulas} />
           {mesas.map((m, i) => (
             <Mesa3D
               key={m.numero}
-              indice={i}
+              x={centro(sala, celulas[i])[0]}
+              z={centro(sala, celulas[i])[1]}
+              numero={m.numero}
               estado={m.estado}
               ativa={m.numero === selecionada}
               listras={listras}
@@ -557,14 +672,27 @@ export default function Salao3D(props: {
             ([-1, 1] as const).map((lado) => (
               <Cliente
                 key={`${m.numero}${lado}`}
-                mesa={i}
+                sala={sala}
+                celula={celulas[i]}
+                cor={CORES_CLIENTES[(i * 3 + (lado + 1)) % 4]}
                 lado={lado}
                 presente={m.estado === "espera" || m.estado === "atendimento"}
                 parado={movimentoReduzido}
               />
             )),
           )}
-          <Garcom destino={destino - 1} inicio={6} parado={movimentoReduzido} />
+          <Garcom
+            sala={sala}
+            celula={
+              celulas[
+                Math.max(
+                  0,
+                  mesas.findIndex((m) => m.numero === destino),
+                )
+              ] ?? [0, 0]
+            }
+            parado={movimentoReduzido}
+          />
         </group>
       </Canvas>
       <ul

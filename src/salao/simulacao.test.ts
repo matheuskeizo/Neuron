@@ -13,6 +13,12 @@ import {
 const conta = (mesas: typeof MESAS_INICIAIS, estado: string) =>
   mesas.filter((m) => m.estado === estado).length;
 
+test("cronômetro passa para horas e dias", () => {
+  assert.equal(cronometro(3599), "59:59");
+  assert.equal(cronometro(3900), "1h05");
+  assert.equal(cronometro(3 * 86400 + 5), "3 d");
+});
+
 test("às 19:09:47 o salão bate com a apresentação", () => {
   const agora = 167;
   const mesas = avancar(MESAS_INICIAIS, agora);

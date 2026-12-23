@@ -10,11 +10,14 @@ export type Mesa = {
   ultimos: Record<Exclude<Estado, "livre">, number>;
 };
 
+/** O que o painel precisa saber de uma mesa, simulada ou real. */
+export type MesaNoSalao = Pick<Mesa, "numero" | "estado" | "desde">;
+
 export const INICIO = 19 * 3600 + 7 * 60;
 export const LIMITE_ESPERA = 10 * 60;
 const AVISO_ANTES = 2 * 60;
 
-const PROXIMO: Record<Estado, Estado> = {
+export const PROXIMO: Record<Estado, Estado> = {
   livre: "espera",
   espera: "atendimento",
   atendimento: "limpar",
@@ -122,7 +125,7 @@ export function eventos(antes: Mesa[], depois: Mesa[]): Evento[] {
 }
 
 export function pendencias(
-  mesas: Mesa[],
+  mesas: MesaNoSalao[],
   agora: number,
   limite = LIMITE_ESPERA,
 ) {
@@ -139,8 +142,13 @@ export function pendencias(
 
 const dois = (n: number) => String(n).padStart(2, "0");
 
-export const cronometro = (s: number) =>
-  `${dois(Math.floor(s / 60))}:${dois(s % 60)}`;
+/** 09:47, 1h05 ou 3 d. */
+export function cronometro(s: number) {
+  if (s >= 86400) return `${Math.floor(s / 86400)} d`;
+  if (s >= 3600)
+    return `${Math.floor(s / 3600)}h${dois(Math.floor((s % 3600) / 60))}`;
+  return `${dois(Math.floor(s / 60))}:${dois(s % 60)}`;
+}
 
 export function relogio(agora: number) {
   const s = (INICIO + agora) % 86400;

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { textos } from "@/formulario/textos";
 import { banco } from "./banco";
 import { type Campo, candidatura } from "./esquema";
 
@@ -20,12 +21,7 @@ export async function enviarCandidatura(
   // Campo invisível para pessoas: só robôs preenchem.
   if (form.get("site")) return { situacao: "enviado" };
 
-  const valores = Object.fromEntries(
-    [...form].filter(
-      (par): par is [string, string] =>
-        typeof par[1] === "string" && !par[0].startsWith("$"),
-    ),
-  );
+  const valores = textos(form);
   const lido = candidatura.safeParse(valores);
   if (!lido.success)
     return {

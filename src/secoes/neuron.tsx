@@ -32,6 +32,9 @@ export function Neuron() {
             <Link href="/piloto" className="hover:text-porcelana">
               Piloto
             </Link>
+            <Link href="/restaurante" className="hover:text-porcelana">
+              Área do restaurante
+            </Link>
             <Link href="/privacidade" className="hover:text-porcelana">
               Privacidade
             </Link>

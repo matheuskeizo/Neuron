@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
+import { Entrada, Erro, Escolha } from "@/formulario/campos";
 import { enviarCandidatura, type Resultado } from "./enviar";
 import { CAMERAS, type Campo, FAIXAS_MESAS } from "./esquema";
 
@@ -136,85 +137,5 @@ export function Formulario() {
         </form>
       )}
     </div>
-  );
-}
-
-type CampoProps = {
-  nome: Campo;
-  rotulo: string;
-  erro?: string;
-  valor?: string;
-};
-
-const estilo =
-  "mt-1.5 h-12 w-full rounded-md border border-[#7d92a8] bg-white px-3.5 aria-invalid:border-erro focus-visible:outline-oceano";
-
-function Entrada({
-  nome,
-  rotulo,
-  erro,
-  valor,
-  ...resto
-}: CampoProps & React.ComponentProps<"input">) {
-  return (
-    <div>
-      <label htmlFor={nome} className="text-[0.9375rem] font-medium">
-        {rotulo}
-      </label>
-      <input
-        id={nome}
-        name={nome}
-        defaultValue={valor}
-        required
-        aria-invalid={!!erro}
-        aria-describedby={`erro-${nome}`}
-        className={estilo}
-        {...resto}
-      />
-      <Erro id={`erro-${nome}`}>{erro}</Erro>
-    </div>
-  );
-}
-
-function Escolha({
-  nome,
-  rotulo,
-  erro,
-  valor,
-  opcoes,
-}: CampoProps & { opcoes: string[] }) {
-  return (
-    <div className="last:sm:col-span-2">
-      <label htmlFor={nome} className="text-[0.9375rem] font-medium">
-        {rotulo}
-      </label>
-      {/* A chave refaz o campo após o envio: o React limpa selects não controlados. */}
-      <select
-        key={valor}
-        id={nome}
-        name={nome}
-        defaultValue={valor ?? ""}
-        required
-        aria-invalid={!!erro}
-        aria-describedby={`erro-${nome}`}
-        className={`${estilo} seta`}
-      >
-        <option value="" disabled>
-          Escolha
-        </option>
-        {opcoes.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-      <Erro id={`erro-${nome}`}>{erro}</Erro>
-    </div>
-  );
-}
-
-function Erro({ id, children }: { id: string; children?: string }) {
-  return (
-    <p id={id} className="mt-1.5 text-sm text-erro empty:hidden">
-      {children}
-    </p>
   );
 }

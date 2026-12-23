@@ -13,6 +13,7 @@ import {
   eventos,
   MESAS_INICIAIS,
   type Mesa,
+  type MesaNoSalao,
   pendencias,
   relogio,
 } from "@/salao/simulacao";
@@ -33,29 +34,31 @@ const SETORES = [
   { nome: "Varanda", mesas: [8, 12] },
 ];
 
-const ESTADOS: Record<Estado, { nome: string; legenda: string; cor: string }> =
-  {
-    atendimento: {
-      nome: "Em atendimento",
-      legenda: "em atendimento",
-      cor: "bg-oceano text-porcelana border-oceano",
-    },
-    espera: {
-      nome: "Aguarda o primeiro atendimento",
-      legenda: "à espera",
-      cor: "bg-glacial text-noite border-glacial",
-    },
-    limpar: {
-      nome: "Aguarda limpeza",
-      legenda: "para limpar",
-      cor: "listrado text-noite border-oceano",
-    },
-    livre: {
-      nome: "Livre e limpa",
-      legenda: "livres",
-      cor: "bg-porcelana text-noite border-[#8ba3bb]",
-    },
-  };
+export const ESTADOS: Record<
+  Estado,
+  { nome: string; legenda: string; cor: string }
+> = {
+  atendimento: {
+    nome: "Em atendimento",
+    legenda: "em atendimento",
+    cor: "bg-oceano text-porcelana border-oceano",
+  },
+  espera: {
+    nome: "Aguarda o primeiro atendimento",
+    legenda: "à espera",
+    cor: "bg-glacial text-noite border-glacial",
+  },
+  limpar: {
+    nome: "Aguarda limpeza",
+    legenda: "para limpar",
+    cor: "listrado text-noite border-oceano",
+  },
+  livre: {
+    nome: "Livre e limpa",
+    legenda: "livres",
+    cor: "bg-porcelana text-noite border-[#8ba3bb]",
+  },
+};
 
 // Intervalo real em ms e segundos simulados por passo.
 const RITMOS = { 1: [1000, 1], 5: [200, 1], 20: [100, 2] } as const;
@@ -348,7 +351,7 @@ export function Painel() {
   );
 }
 
-function avisoLimite(resta: number, limite: number) {
+export function avisoLimite(resta: number, limite: number) {
   const alvo = `limite de ${limite} min`;
   return resta > 0
     ? `Faltam ${resta >= 60 ? `${cronometro(resta)} min` : `${resta} s`} para o ${alvo}`
@@ -385,8 +388,8 @@ function Planta(props: {
   );
 }
 
-function BotaoMesa(props: {
-  mesa: Mesa;
+export function BotaoMesa(props: {
+  mesa: MesaNoSalao;
   tempo: number;
   ativa: boolean;
   aoEscolher: () => void;
@@ -408,7 +411,7 @@ function BotaoMesa(props: {
       type="button"
       aria-pressed={ativa}
       onClick={aoEscolher}
-      className={`group relative space-y-1.5 rounded-lg p-1 outline-offset-2 ${ativa ? "outline-2 outline-noite" : ""}`}
+      className={`group relative w-full space-y-1.5 rounded-lg p-1 outline-offset-2 ${ativa ? "outline-2 outline-noite" : ""}`}
     >
       {cadeiras}
       <span
