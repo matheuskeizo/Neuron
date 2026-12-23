@@ -16,7 +16,7 @@ export function Segmentado<T extends string | number>(props: {
       {props.opcoes.map(([valor, rotulo]) => (
         <label
           key={valor}
-          className="flex-1 cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-center text-texto-claro transition-colors hover:text-noite has-checked:bg-porcelana has-checked:text-noite has-focus-visible:outline-2 has-focus-visible:outline-oceano"
+          className="flex-1 cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1.5 sm:px-3 text-center text-texto-claro transition-colors hover:text-noite has-checked:bg-porcelana has-checked:text-noite has-focus-visible:outline-2 has-focus-visible:outline-oceano"
         >
           <input
             type="radio"
