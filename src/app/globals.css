@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-noite: #020a17;
+  --color-glacial: #aad6fa;
+  --color-porcelana: #fefdfb;
+  --color-oceano: #174f83;
+  --color-nevoa: #eaf4fe;
+  --color-fio-escuro: #31455c;
+  --color-fio-claro: #c8d9e9;
+  --color-texto-escuro: #b4bfcc;
+  --color-texto-claro: #43586f;
+  --color-erro: #9b2c1f;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --text-titulo: clamp(2rem, 1.35rem + 2.6vw, 3.75rem);
+  --text-titulo--line-height: 1.06;
+  --text-titulo--letter-spacing: -0.032em;
+  --text-titulo--font-weight: 500;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background: var(--color-noite);
+    font-optical-sizing: auto;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility margem {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+@utility respiro {
+  padding-block: clamp(5rem, 10vw, 9.5rem);
+}
+
+/* Listras de "para limpar", como na legenda do painel. */
+@utility listrado {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-nevoa) 0 4px,
+    var(--color-glacial) 4px 6px
+  );
+}
+
+.seta {
+  appearance: none;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23174f83' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 1rem center;
+}
+
+/* Abertura: o contorno das mesas é traçado uma única vez. */
+.contorno {
+  stroke-dasharray: 1;
+  animation: tracar 1.4s 0.35s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.etiqueta {
+  font-size: 40px;
+  animation: surgir 0.4s 1.5s both;
+}
+@media (min-width: 64rem) {
+  .etiqueta {
+    font-size: 21px;
+  }
+}
+@keyframes tracar {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: precisa vencer qualquer utilitário */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: precisa vencer qualquer utilitário */
+    transition: none !important;
+  }
+}

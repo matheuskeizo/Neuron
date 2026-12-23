@@ -1,0 +1,16 @@
+# Banco local de desenvolvimento. Em produção, use um Postgres gerenciado.
+services:
+  db:
+    image: postgres:18-alpine
+    ports: ["127.0.0.1:5433:5432"]
+    environment:
+      POSTGRES_USER: neuron
+      POSTGRES_PASSWORD: neuron
+      POSTGRES_DB: neuron
+    volumes: ["dados:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U neuron -h 127.0.0.1"]
+      interval: 1s
+      retries: 30
+volumes:
+  dados:
